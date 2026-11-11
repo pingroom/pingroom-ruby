@@ -1,0 +1,11 @@
+/.bundle/
+/vendor/bundle/
+/pkg/
+/coverage/
+/doc/
+/.yardoc/
+/tmp/
+*.gem
+.DS_Store
+.rubocop-cache/
+Gemfile.lock

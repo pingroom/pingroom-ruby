@@ -1,0 +1,75 @@
+# RuboCop is a development tool only: the gem has no runtime dependencies.
+AllCops:
+  TargetRubyVersion: 3.1
+  NewCops: enable
+  SuggestExtensions: false
+  Exclude:
+    - 'vendor/**/*'
+    - 'tmp/**/*'
+
+# The SDK is one flat public surface; per-class docs live in the comments.
+Style/Documentation:
+  Enabled: false
+
+# The wire has many optional fields and the methods mirror it one to one.
+Metrics/ParameterLists:
+  Enabled: false
+Metrics/MethodLength:
+  Max: 60
+Metrics/AbcSize:
+  Max: 80
+Metrics/CyclomaticComplexity:
+  Max: 25
+Metrics/PerceivedComplexity:
+  Max: 25
+Metrics/ClassLength:
+  Enabled: false
+Metrics/ModuleLength:
+  Enabled: false
+Metrics/BlockLength:
+  Max: 60
+  Exclude:
+    - 'test/**/*'
+    - '*.gemspec'
+
+Style/Semicolon:
+  Exclude:
+    - 'test/**/*'
+
+# Explicit `return nil` and `-> { }` bodies read better next to the TypeScript SDK.
+Style/ReturnNil:
+  Enabled: false
+Style/RescueStandardError:
+  Enabled: false
+Naming/MethodParameterName:
+  AllowedNames: [id, io, up, to, at, ms]
+Style/FormatStringToken:
+  Enabled: false
+Style/StringConcatenation:
+  Enabled: false
+Naming/PredicateMethod:
+  Enabled: false
+Lint/MissingSuper:
+  Enabled: false
+
+Gemspec/DevelopmentDependencies:
+  Enabled: false
+
+# alias_method is what the rest of the Ruby ecosystem greps for.
+Style/Alias:
+  EnforcedStyle: prefer_alias_method
+
+# Tests read as tables of cases; long lines and dense hashes are the point.
+Layout/LineLength:
+  Max: 125
+  Exclude:
+    - 'test/**/*'
+Lint/AmbiguousBlockAssociation:
+  Exclude:
+    - 'test/**/*'
+Lint/DuplicateBranch:
+  Exclude:
+    - 'test/**/*'
+Style/WordArray:
+  Exclude:
+    - 'lib/pingroom/ping_actions_reserved_labels.rb'
