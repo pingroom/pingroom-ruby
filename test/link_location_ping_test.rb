@@ -17,6 +17,12 @@ class LinkLocationPingTest < Minitest::Test
     assert_match(/not a valid URL/, assert_raises(ArgumentError) { PingRoom.link_ping(url: '/relative') }.message)
     assert_match(/not a valid URL/, assert_raises(ArgumentError) { PingRoom.link_ping(url: 'not a url') }.message)
     assert_match(/not a valid URL/, assert_raises(ArgumentError) { PingRoom.link_ping(url: 'https://') }.message)
+    ['https://example.com:bad/x', 'https://example.com:99999/', 'https://:8080/', 'https://[::1/'].each do |url|
+      assert_match(/not a valid URL/, assert_raises(ArgumentError, url) { PingRoom.link_ping(url: url) }.message)
+    end
+    ['https://example.com:8443/x', 'https://example.com:/x', 'https://user:pw@example.com:80/', 'http://[::1]:3000/'].each do |url|
+      assert_equal({ 'url' => url }, PingRoom.link_ping(url: url))
+    end
     assert_match(/not a valid URL/, assert_raises(ArgumentError) { PingRoom.link_ping(url: nil) }.message)
     assert_match(/absolute http\(s\)/, assert_raises(ArgumentError) { PingRoom.link_ping(url: 'ftp://example.com/x') }.message)
     assert_match(/absolute http\(s\)/, assert_raises(ArgumentError) { PingRoom.link_ping(url: 'javascript:alert(1)') }.message)

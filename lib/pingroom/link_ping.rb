@@ -29,7 +29,7 @@ module PingRoom
     raise ArgumentError, 'link_ping: url must be an absolute http(s) URL' unless %w[http https].include?(match[1].downcase)
 
     host = match[2].sub(/\A.*@/, '')
-    raise ArgumentError, 'link_ping: url is not a valid URL' if host.empty? || host.start_with?(':')
+    raise ArgumentError, 'link_ping: url is not a valid URL' unless host_and_port?(host)
 
     raise ArgumentError, "link_ping: url must be at most #{LINK_PING_URL_MAX} characters" if url.length > LINK_PING_URL_MAX
 
@@ -41,6 +41,15 @@ module PingRoom
     out['button_label'] = button_label unless UNSET.equal?(button_label)
     out
   end
+
+  # A host, and after it nothing or a numeric port a URL can carry. The
+  # TypeScript SDK's URL parser and the server both refuse "https://h:abc/" and
+  # "https://h:99999/", so they fail here instead of at the API.
+  def self.host_and_port?(authority)
+    match = /\A(\[[^\]]*\]|[^:\[\]]+)(?::(\d{0,5}))?\z/.match(authority)
+    !match.nil? && (match[2].nil? || match[2].to_i <= 65_535)
+  end
+  private_class_method :host_and_port?
 
   def self.short_label?(label)
     label.is_a?(String) && Guards.as_utf8(label, 'button_label').length <= LINK_PING_LABEL_MAX
