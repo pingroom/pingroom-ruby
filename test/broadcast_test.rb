@@ -76,6 +76,21 @@ class BroadcastTest < Minitest::Test
     assert_equal 2, transport.requests.size
   end
 
+  def test_a_value_is_counted_after_the_servers_trim_and_sent_as_given
+    client, transport = client(status: 201, body: PING)
+    # Laravel's TrimStrings strips Unicode whitespace and invisible characters
+    # before it counts; counted raw, these were refused here and accepted there.
+    message = " \u00a0#{'m' * 160}\u200b\n"
+    title = "\t#{'t' * 40}\u3000"
+    client.broadcast('public1', message: message, title: title)
+    assert_equal({ 'message' => message, 'title' => title }, json_body(transport.last))
+    # What PCRE's \s does not strip still counts.
+    assert_raises(PingRoom::Error) { client.broadcast('ab12', message: "\x1c#{'m' * 160}") }
+    error = assert_raises(PingRoom::Error) { client.broadcast('ab12', message: " #{'m' * 161} ") }
+    assert_match(/message.*160.*161/, error.message)
+    assert_equal 1, transport.requests.length
+  end
+
   def test_message_is_required_and_must_be_text
     client, transport = client(status: 201, body: PING)
     [nil, '', '   ', " \n", 42].each do |message|

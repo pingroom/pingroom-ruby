@@ -100,6 +100,20 @@ class MetricsTest < Minitest::Test
     assert_error('invalid_request') { client.metrics.set('ab12', 'k', value: '😀' * 25, format: 'text') }
   end
 
+  def test_a_text_value_is_counted_after_the_servers_trim_and_sent_as_given
+    client, transport = client(status: 200, body: stored)
+    # Laravel's TrimStrings strips Unicode whitespace and invisible characters
+    # before the 24-character cap is checked.
+    padded = " \u00a0#{'x' * 24}\u200b\u3000"
+    client.metrics.set('ab12', 'k', value: padded)
+    assert_equal padded, json_body(transport.last)['value']
+    client.metrics.set('ab12', 'k', value: padded, format: 'text')
+    assert_equal padded, json_body(transport.last)['value']
+    error = assert_raises(PingRoom::Error) { client.metrics.set('ab12', 'k', value: " #{'x' * 25} ", format: 'text') }
+    assert_match(/1–24 characters for the text format/, error.message)
+    assert_equal 2, transport.requests.length
+  end
+
   def test_delete_sends_delete_for_the_lowercased_key_and_returns_nil
     client, transport = client(status: 200, body: { 'message' => 'Metric deleted successfully' })
     assert_nil client.metrics.delete('ab12', 'MRR')

@@ -42,6 +42,16 @@ module PingRoom
     TAG_TRIM_LEADING = /\A[#{JS_WHITESPACE}​]+/
     TAG_TRIM_TRAILING = /[#{JS_WHITESPACE}​]+\z/
 
+    # What the server's TrimStrings middleware strips from both ends of every
+    # string field before it validates (Illuminate\Support\Str::trim): PCRE's \s
+    # (JavaScript's whitespace plus U+0085), NUL, and Str::INVISIBLE_CHARACTERS.
+    # The same set as `trimLikeLaravel` in the TypeScript SDK, written as escapes.
+    LARAVEL_TRIM_CLASS = '\u0000\u0009-\u000D\u0020\u0085\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5' \
+                         '\u180E\u2000-\u200F\u2028\u2029\u202F\u205F-\u2065\u206A-\u206F\u2800\u3000\u3164' \
+                         '\u{FEFF}\u{FFA0}\u{1D159}\u{1D173}-\u{1D17A}\u{E0020}'
+    LARAVEL_TRIM_LEADING = /\A[#{LARAVEL_TRIM_CLASS}]+/
+    LARAVEL_TRIM_TRAILING = /[#{LARAVEL_TRIM_CLASS}]+\z/
+
     # PHP trim()'s default set: what the server strips from both ends of an
     # Idempotency-Key.
     SERVER_TRIM_LEADING = /\A[ \t\n\r\x00\x0b]+/
@@ -53,6 +63,12 @@ module PingRoom
 
     def js_trim(value)
       value.sub(JS_TRIM_LEADING, '').sub(JS_TRIM_TRAILING, '')
+    end
+
+    # A string as the server measures it: trimmed the way TrimStrings trims it.
+    # A length cap counts this; what is sent stays as given.
+    def laravel_trim(value)
+      value.sub(LARAVEL_TRIM_LEADING, '').sub(LARAVEL_TRIM_TRAILING, '')
     end
 
     # `value` as UTF-8 text, or an Error when it is not valid text. A String
@@ -81,7 +97,8 @@ module PingRoom
       return if value.nil? || UNSET.equal?(value)
       raise invalid("`#{field}` must be a string.") unless value.is_a?(String)
 
-      length = character_length(as_utf8(value, field))
+      # Measured after the server's trim: padding it strips never counts.
+      length = character_length(laravel_trim(as_utf8(value, field)))
       return if length <= max
 
       raise invalid("`#{field}` may have at most #{max} characters (got #{length}).")

@@ -82,7 +82,7 @@ module PingRoom
       raise invalid("`#{field}` must be a string for the text format.") unless value.is_a?(String)
 
       text = Guards.as_utf8(value, field)
-      if text.length > MAX_METRIC_TEXT_VALUE_LENGTH || Guards.js_trim(text).empty?
+      if Guards.laravel_trim(text).length > MAX_METRIC_TEXT_VALUE_LENGTH || Guards.js_trim(text).empty?
         raise invalid("`#{field}` must be 1–#{MAX_METRIC_TEXT_VALUE_LENGTH} characters for the text format.")
       end
       raise invalid("`#{field}` must not contain control characters.") if CONTROL.match?(text)
@@ -135,7 +135,8 @@ module PingRoom
         assert_numeric_value(value, UNSET.equal?(format) ? nil : format, name.call('value'))
       else
         text = Guards.as_utf8(value, name.call('value'))
-        if text.length > MAX_METRIC_TEXT_VALUE_LENGTH || Guards.js_trim(text).empty? || CONTROL.match?(text)
+        if Guards.laravel_trim(text).length > MAX_METRIC_TEXT_VALUE_LENGTH || Guards.js_trim(text).empty? ||
+           CONTROL.match?(text)
           raise invalid("`#{name.call('value')}` must be a number, or a string of 1–#{MAX_METRIC_TEXT_VALUE_LENGTH} " \
                         'characters without control characters.')
         end
